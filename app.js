@@ -41,7 +41,9 @@ let currentUtterance = null;
 let currentAudio = null;
 let isSpeaking = false;
 let isPaused = false;
-let isAutoReading = false; // Continuous reading mode
+let batchEndChapter = 0; // Track where the batch ends
+let batchEndPage = 0;
+const PAGES_PER_BATCH = 5;
 
 // ElevenLabs settings
 let elevenLabsApiKey = '';
@@ -172,18 +174,12 @@ function renderChapterList() {
 
 // Navigate to a specific chapter
 function goToChapter(chapterIndex) {
-    const wasAutoReading = isAutoReading;
     stopReading();
+    readAloudBtn.classList.remove('continue');
     currentChapter = chapterIndex;
     currentPage = 0;
     displayCurrentPage();
     closeChapterMenuHandler();
-
-    // Continue reading on new chapter if was in auto-read mode
-    if (wasAutoReading) {
-        isAutoReading = true;
-        startReading();
-    }
 }
 
 // Settings Functions
@@ -229,24 +225,50 @@ function loadSettings() {
 function toggleReadAloud() {
     if (isSpeaking) {
         stopReading();
+    } else if (readAloudBtn.classList.contains('continue')) {
+        // Continue from where we left off
+        readAloudBtn.classList.remove('continue');
+        continueReading();
     } else {
-        isAutoReading = true;
         startReading();
     }
 }
 
 async function startReading() {
-    // Get the current page text
-    const chapter = currentBook.chapters[currentChapter];
-    const content = chapter.pages[currentPage];
+    // Gather text for up to 5 pages
+    let textToRead = '';
+    let pagesCollected = 0;
+    let tempChapter = currentChapter;
+    let tempPage = currentPage;
 
-    // Only include chapter title on the first page of each chapter
-    let textToRead;
-    if (currentPage === 0) {
-        textToRead = chapter.title + '. ' + content;
-    } else {
-        textToRead = content;
+    while (pagesCollected < PAGES_PER_BATCH) {
+        if (tempChapter >= currentBook.chapters.length) break;
+
+        const chapter = currentBook.chapters[tempChapter];
+
+        if (tempPage >= chapter.pages.length) {
+            // Move to next chapter
+            tempChapter++;
+            tempPage = 0;
+            continue;
+        }
+
+        // Add chapter title if it's the first page of a chapter
+        if (tempPage === 0) {
+            textToRead += chapter.title + '. ';
+        }
+
+        textToRead += chapter.pages[tempPage] + ' ';
+        pagesCollected++;
+
+        // Track where this batch ends
+        batchEndChapter = tempChapter;
+        batchEndPage = tempPage;
+
+        tempPage++;
     }
+
+    if (textToRead.trim() === '') return;
 
     // Use ElevenLabs if API key is available
     if (elevenLabsApiKey) {
@@ -292,12 +314,14 @@ async function startElevenLabsReading(text) {
             isSpeaking = false;
             isPaused = false;
             currentAudio = null;
-            updateAudioUI();
 
-            // Auto-continue to next page if in continuous reading mode
-            if (isAutoReading) {
-                autoNextPage();
-            }
+            // Move to the end of the batch we just read
+            currentChapter = batchEndChapter;
+            currentPage = batchEndPage;
+            displayCurrentPage();
+
+            // Check if there are more pages to read
+            onBatchComplete();
         };
 
         currentAudio.onerror = () => {
@@ -349,12 +373,14 @@ function startBrowserReading(text) {
     currentUtterance.onend = () => {
         isSpeaking = false;
         isPaused = false;
-        updateAudioUI();
 
-        // Auto-continue to next page if in continuous reading mode
-        if (isAutoReading) {
-            autoNextPage();
-        }
+        // Move to the end of the batch we just read
+        currentChapter = batchEndChapter;
+        currentPage = batchEndPage;
+        displayCurrentPage();
+
+        // Check if there are more pages to read
+        onBatchComplete();
     };
 
     currentUtterance.onerror = () => {
@@ -391,7 +417,6 @@ function togglePauseResume() {
 }
 
 function stopReading() {
-    isAutoReading = false; // Stop continuous reading
     // Stop ElevenLabs audio
     if (currentAudio) {
         currentAudio.pause();
@@ -408,36 +433,51 @@ function stopReading() {
     updateAudioUI();
 }
 
-// Auto-advance to next page and continue reading
-function autoNextPage() {
-    const chapter = currentBook.chapters[currentChapter];
+// Called when a batch of pages finishes reading
+function onBatchComplete() {
+    // Check if there are more pages after the batch
+    const lastChapter = currentBook.chapters.length - 1;
+    const lastPage = currentBook.chapters[lastChapter].pages.length - 1;
+    const isEndOfBook = batchEndChapter === lastChapter && batchEndPage === lastPage;
 
-    if (currentPage < chapter.pages.length - 1) {
-        // Next page in same chapter
-        currentPage++;
-        displayCurrentPage();
-        startReading();
-    } else if (currentChapter < currentBook.chapters.length - 1) {
-        // First page of next chapter
-        currentChapter++;
-        currentPage = 0;
-        displayCurrentPage();
-        startReading();
-    } else {
+    if (isEndOfBook) {
         // End of book
-        isAutoReading = false;
         updateAudioUI();
+    } else {
+        // Show "Continue Reading" button
+        showContinueReading();
     }
+}
+
+function showContinueReading() {
+    readAloudBtn.innerHTML = '<span class="speaker-icon">&#128266;</span> Continue Reading';
+    readAloudBtn.classList.add('continue');
+    playbackControls.classList.add('hidden');
+}
+
+function continueReading() {
+    // Move to the next page after where the batch ended
+    const chapter = currentBook.chapters[batchEndChapter];
+    if (batchEndPage < chapter.pages.length - 1) {
+        currentPage = batchEndPage + 1;
+        currentChapter = batchEndChapter;
+    } else if (batchEndChapter < currentBook.chapters.length - 1) {
+        currentChapter = batchEndChapter + 1;
+        currentPage = 0;
+    }
+    displayCurrentPage();
+    startReading();
 }
 
 function updateAudioUI() {
     if (isSpeaking) {
         readAloudBtn.innerHTML = '<span class="speaker-icon">&#128266;</span> Reading...';
         readAloudBtn.classList.add('reading');
+        readAloudBtn.classList.remove('continue');
         playbackControls.classList.remove('hidden');
         pauseResumeBtn.innerHTML = isPaused ? '&#9654;' : '&#10074;&#10074;';
         pauseResumeBtn.setAttribute('aria-label', isPaused ? 'Resume' : 'Pause');
-    } else {
+    } else if (!readAloudBtn.classList.contains('continue')) {
         readAloudBtn.innerHTML = '<span class="speaker-icon">&#128266;</span> Read to Me';
         readAloudBtn.classList.remove('reading');
         playbackControls.classList.add('hidden');
@@ -538,15 +578,9 @@ function goToPrevPage() {
         return;
     }
 
-    const wasAutoReading = isAutoReading;
     stopReading();
+    readAloudBtn.classList.remove('continue');
     displayCurrentPage();
-
-    // Continue reading on new page if was in auto-read mode
-    if (wasAutoReading) {
-        isAutoReading = true;
-        startReading();
-    }
 }
 
 // Go to next page
@@ -565,20 +599,15 @@ function goToNextPage() {
         return;
     }
 
-    const wasAutoReading = isAutoReading;
     stopReading();
+    readAloudBtn.classList.remove('continue');
     displayCurrentPage();
-
-    // Continue reading on new page if was in auto-read mode
-    if (wasAutoReading) {
-        isAutoReading = true;
-        startReading();
-    }
 }
 
 // Go back to book selection
 function goBackToBooks() {
     stopReading();
+    readAloudBtn.classList.remove('continue');
     readingScreen.classList.add('hidden');
     bookSelection.classList.remove('hidden');
     currentBook = null;
