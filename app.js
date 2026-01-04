@@ -41,6 +41,7 @@ let currentUtterance = null;
 let currentAudio = null;
 let isSpeaking = false;
 let isPaused = false;
+let isAutoReading = false; // Continuous reading mode
 
 // ElevenLabs settings
 let elevenLabsApiKey = '';
@@ -171,11 +172,18 @@ function renderChapterList() {
 
 // Navigate to a specific chapter
 function goToChapter(chapterIndex) {
+    const wasAutoReading = isAutoReading;
     stopReading();
     currentChapter = chapterIndex;
     currentPage = 0;
     displayCurrentPage();
     closeChapterMenuHandler();
+
+    // Continue reading on new chapter if was in auto-read mode
+    if (wasAutoReading) {
+        isAutoReading = true;
+        startReading();
+    }
 }
 
 // Settings Functions
@@ -222,6 +230,7 @@ function toggleReadAloud() {
     if (isSpeaking) {
         stopReading();
     } else {
+        isAutoReading = true;
         startReading();
     }
 }
@@ -230,7 +239,14 @@ async function startReading() {
     // Get the current page text
     const chapter = currentBook.chapters[currentChapter];
     const content = chapter.pages[currentPage];
-    const textToRead = chapter.title + '. ' + content;
+
+    // Only include chapter title on the first page of each chapter
+    let textToRead;
+    if (currentPage === 0) {
+        textToRead = chapter.title + '. ' + content;
+    } else {
+        textToRead = content;
+    }
 
     // Use ElevenLabs if API key is available
     if (elevenLabsApiKey) {
@@ -277,6 +293,11 @@ async function startElevenLabsReading(text) {
             isPaused = false;
             currentAudio = null;
             updateAudioUI();
+
+            // Auto-continue to next page if in continuous reading mode
+            if (isAutoReading) {
+                autoNextPage();
+            }
         };
 
         currentAudio.onerror = () => {
@@ -329,6 +350,11 @@ function startBrowserReading(text) {
         isSpeaking = false;
         isPaused = false;
         updateAudioUI();
+
+        // Auto-continue to next page if in continuous reading mode
+        if (isAutoReading) {
+            autoNextPage();
+        }
     };
 
     currentUtterance.onerror = () => {
@@ -365,6 +391,7 @@ function togglePauseResume() {
 }
 
 function stopReading() {
+    isAutoReading = false; // Stop continuous reading
     // Stop ElevenLabs audio
     if (currentAudio) {
         currentAudio.pause();
@@ -379,6 +406,28 @@ function stopReading() {
     isPaused = false;
     currentUtterance = null;
     updateAudioUI();
+}
+
+// Auto-advance to next page and continue reading
+function autoNextPage() {
+    const chapter = currentBook.chapters[currentChapter];
+
+    if (currentPage < chapter.pages.length - 1) {
+        // Next page in same chapter
+        currentPage++;
+        displayCurrentPage();
+        startReading();
+    } else if (currentChapter < currentBook.chapters.length - 1) {
+        // First page of next chapter
+        currentChapter++;
+        currentPage = 0;
+        displayCurrentPage();
+        startReading();
+    } else {
+        // End of book
+        isAutoReading = false;
+        updateAudioUI();
+    }
 }
 
 function updateAudioUI() {
@@ -489,8 +538,15 @@ function goToPrevPage() {
         return;
     }
 
+    const wasAutoReading = isAutoReading;
     stopReading();
     displayCurrentPage();
+
+    // Continue reading on new page if was in auto-read mode
+    if (wasAutoReading) {
+        isAutoReading = true;
+        startReading();
+    }
 }
 
 // Go to next page
@@ -509,8 +565,15 @@ function goToNextPage() {
         return;
     }
 
+    const wasAutoReading = isAutoReading;
     stopReading();
     displayCurrentPage();
+
+    // Continue reading on new page if was in auto-read mode
+    if (wasAutoReading) {
+        isAutoReading = true;
+        startReading();
+    }
 }
 
 // Go back to book selection
