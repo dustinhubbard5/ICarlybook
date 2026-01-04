@@ -375,6 +375,88 @@ body {
     font-size: 1.2rem;
 }
 
+/* Audio Controls */
+.audio-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.read-aloud-btn {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 25px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: inherit;
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+
+.read-aloud-btn:hover:not(:disabled),
+.read-aloud-btn:focus:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+}
+
+.read-aloud-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.read-aloud-btn.reading {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.speaker-icon {
+    font-size: 1.1rem;
+}
+
+.playback-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.playback-controls.hidden {
+    display: none;
+}
+
+.playback-btn {
+    background: #f0f0f0;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.playback-btn:hover,
+.playback-btn:focus {
+    background: #e0e0e0;
+}
+
+.playback-btn.stop-btn {
+    background: #ffebee;
+    color: #c62828;
+}
+
+.playback-btn.stop-btn:hover,
+.playback-btn.stop-btn:focus {
+    background: #ffcdd2;
+}
+
 /* Tablet and Desktop Styles */
 @media (min-width: 600px) {
     html {

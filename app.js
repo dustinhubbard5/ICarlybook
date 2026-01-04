@@ -23,6 +23,16 @@ const chaptersBtn = document.getElementById('chaptersBtn');
 const chapterMenu = document.getElementById('chapterMenu');
 const chapterListEl = document.getElementById('chapterList');
 const closeChapterMenu = document.getElementById('closeChapterMenu');
+const readAloudBtn = document.getElementById('readAloudBtn');
+const playbackControls = document.getElementById('playbackControls');
+const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+const stopReadingBtn = document.getElementById('stopReadingBtn');
+
+// Speech synthesis state
+let speechSynthesis = window.speechSynthesis;
+let currentUtterance = null;
+let isSpeaking = false;
+let isPaused = false;
 
 // Initialize the app
 function init() {
@@ -89,6 +99,11 @@ function setupEventListeners() {
         if (e.target === chapterMenu) closeChapterMenuHandler();
     });
 
+    // Audio controls
+    readAloudBtn.addEventListener('click', toggleReadAloud);
+    pauseResumeBtn.addEventListener('click', togglePauseResume);
+    stopReadingBtn.addEventListener('click', stopReading);
+
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
         if (readingScreen.classList.contains('hidden')) return;
@@ -135,10 +150,103 @@ function renderChapterList() {
 
 // Navigate to a specific chapter
 function goToChapter(chapterIndex) {
+    stopReading();
     currentChapter = chapterIndex;
     currentPage = 0;
     displayCurrentPage();
     closeChapterMenuHandler();
+}
+
+// Text-to-Speech Functions
+function toggleReadAloud() {
+    if (isSpeaking) {
+        stopReading();
+    } else {
+        startReading();
+    }
+}
+
+function startReading() {
+    if (!speechSynthesis) {
+        alert('Sorry, your browser does not support text-to-speech.');
+        return;
+    }
+
+    // Get the current page text
+    const chapter = currentBook.chapters[currentChapter];
+    const content = chapter.pages[currentPage];
+    const textToRead = chapter.title + '. ' + content;
+
+    // Create utterance
+    currentUtterance = new SpeechSynthesisUtterance(textToRead);
+    currentUtterance.rate = 0.9; // Slightly slower for kids
+    currentUtterance.pitch = 1.0;
+
+    // Try to find a good voice
+    const voices = speechSynthesis.getVoices();
+    const englishVoice = voices.find(v => v.lang.startsWith('en') && v.name.includes('Female'))
+        || voices.find(v => v.lang.startsWith('en'))
+        || voices[0];
+    if (englishVoice) {
+        currentUtterance.voice = englishVoice;
+    }
+
+    // Event handlers
+    currentUtterance.onstart = () => {
+        isSpeaking = true;
+        isPaused = false;
+        updateAudioUI();
+    };
+
+    currentUtterance.onend = () => {
+        isSpeaking = false;
+        isPaused = false;
+        updateAudioUI();
+    };
+
+    currentUtterance.onerror = () => {
+        isSpeaking = false;
+        isPaused = false;
+        updateAudioUI();
+    };
+
+    // Start speaking
+    speechSynthesis.speak(currentUtterance);
+}
+
+function togglePauseResume() {
+    if (isPaused) {
+        speechSynthesis.resume();
+        isPaused = false;
+    } else {
+        speechSynthesis.pause();
+        isPaused = true;
+    }
+    updateAudioUI();
+}
+
+function stopReading() {
+    if (speechSynthesis) {
+        speechSynthesis.cancel();
+    }
+    isSpeaking = false;
+    isPaused = false;
+    currentUtterance = null;
+    updateAudioUI();
+}
+
+function updateAudioUI() {
+    if (isSpeaking) {
+        readAloudBtn.innerHTML = '<span class="speaker-icon">&#128266;</span> Reading...';
+        readAloudBtn.classList.add('reading');
+        playbackControls.classList.remove('hidden');
+        pauseResumeBtn.innerHTML = isPaused ? '&#9654;' : '&#10074;&#10074;';
+        pauseResumeBtn.setAttribute('aria-label', isPaused ? 'Resume' : 'Pause');
+    } else {
+        readAloudBtn.innerHTML = '<span class="speaker-icon">&#128266;</span> Read to Me';
+        readAloudBtn.classList.remove('reading');
+        playbackControls.classList.add('hidden');
+    }
 }
 
 // Open a book
@@ -235,6 +343,7 @@ function goToPrevPage() {
         return;
     }
 
+    stopReading();
     displayCurrentPage();
 }
 
@@ -254,11 +363,13 @@ function goToNextPage() {
         return;
     }
 
+    stopReading();
     displayCurrentPage();
 }
 
 // Go back to book selection
 function goBackToBooks() {
+    stopReading();
     readingScreen.classList.add('hidden');
     bookSelection.classList.remove('hidden');
     currentBook = null;
