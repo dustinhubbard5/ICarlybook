@@ -1,0 +1,254 @@
+/**
+ * iCarly Books - Reading App
+ * A simple, child-friendly book reading interface
+ */
+
+// App State
+let currentBook = null;
+let currentChapter = 0;
+let currentPage = 0;
+
+// DOM Elements
+const bookSelection = document.getElementById('bookSelection');
+const readingScreen = document.getElementById('readingScreen');
+const bookList = document.getElementById('bookList');
+const bookTitle = document.getElementById('bookTitle');
+const chapterTitle = document.getElementById('chapterTitle');
+const pageContent = document.getElementById('pageContent');
+const pageIndicator = document.getElementById('pageIndicator');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const backToBooks = document.getElementById('backToBooks');
+
+// Initialize the app
+function init() {
+    renderBookList();
+    setupEventListeners();
+}
+
+// Render the book selection menu
+function renderBookList() {
+    bookList.innerHTML = '';
+
+    books.forEach((book, index) => {
+        const progress = getBookProgress(book.id);
+        const totalPages = getTotalPages(book);
+        const currentPageNum = progress ? getPageNumber(book, progress.chapter, progress.page) : 0;
+
+        const card = document.createElement('button');
+        card.className = 'book-card';
+        card.setAttribute('aria-label', `Read ${book.title}`);
+
+        let progressText = '';
+        if (progress && currentPageNum > 0) {
+            const percentage = Math.round((currentPageNum / totalPages) * 100);
+            progressText = `<div class="book-card-progress">Continue reading - ${percentage}% complete</div>`;
+        } else {
+            progressText = `<div class="book-card-progress">Start reading</div>`;
+        }
+
+        card.innerHTML = `
+            <div class="book-card-title">${book.title}</div>
+            <div class="book-card-info">${book.chapters.length} chapters</div>
+            ${progressText}
+        `;
+
+        card.addEventListener('click', () => openBook(index));
+        bookList.appendChild(card);
+    });
+}
+
+// Get total pages in a book
+function getTotalPages(book) {
+    return book.chapters.reduce((total, chapter) => total + chapter.pages.length, 0);
+}
+
+// Get current page number (across all chapters)
+function getPageNumber(book, chapterIndex, pageIndex) {
+    let pageNum = 0;
+    for (let i = 0; i < chapterIndex; i++) {
+        pageNum += book.chapters[i].pages.length;
+    }
+    return pageNum + pageIndex + 1;
+}
+
+// Setup event listeners
+function setupEventListeners() {
+    prevBtn.addEventListener('click', goToPrevPage);
+    nextBtn.addEventListener('click', goToNextPage);
+    backToBooks.addEventListener('click', goBackToBooks);
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (readingScreen.classList.contains('hidden')) return;
+
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault();
+            goToNextPage();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToPrevPage();
+        } else if (e.key === 'Escape') {
+            goBackToBooks();
+        }
+    });
+}
+
+// Open a book
+function openBook(bookIndex) {
+    currentBook = books[bookIndex];
+
+    // Load saved progress or start from beginning
+    const savedProgress = getBookProgress(currentBook.id);
+    if (savedProgress) {
+        currentChapter = savedProgress.chapter;
+        currentPage = savedProgress.page;
+
+        // Validate saved position exists
+        if (currentChapter >= currentBook.chapters.length) {
+            currentChapter = 0;
+            currentPage = 0;
+        } else if (currentPage >= currentBook.chapters[currentChapter].pages.length) {
+            currentPage = 0;
+        }
+    } else {
+        currentChapter = 0;
+        currentPage = 0;
+    }
+
+    // Show reading screen
+    bookSelection.classList.add('hidden');
+    readingScreen.classList.remove('hidden');
+
+    // Update title and display page
+    bookTitle.textContent = currentBook.title;
+    displayCurrentPage();
+}
+
+// Display the current page
+function displayCurrentPage() {
+    const chapter = currentBook.chapters[currentChapter];
+    const content = chapter.pages[currentPage];
+
+    // Update chapter title
+    chapterTitle.textContent = chapter.title;
+
+    // Update page content with proper paragraph formatting
+    const paragraphs = content.split('\n\n');
+    pageContent.innerHTML = paragraphs
+        .map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+
+    // Update page indicator
+    const totalPages = getTotalPages(currentBook);
+    const currentPageNum = getPageNumber(currentBook, currentChapter, currentPage);
+    pageIndicator.textContent = `Page ${currentPageNum} of ${totalPages}`;
+
+    // Update navigation buttons
+    updateNavigationButtons();
+
+    // Save progress
+    saveBookProgress();
+
+    // Scroll to top of reading area
+    document.querySelector('.reading-area').scrollTop = 0;
+}
+
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Update navigation button states
+function updateNavigationButtons() {
+    // Check if we're at the very beginning
+    const isFirstPage = currentChapter === 0 && currentPage === 0;
+    prevBtn.disabled = isFirstPage;
+
+    // Check if we're at the very end
+    const lastChapter = currentBook.chapters.length - 1;
+    const lastPage = currentBook.chapters[lastChapter].pages.length - 1;
+    const isLastPage = currentChapter === lastChapter && currentPage === lastPage;
+    nextBtn.disabled = isLastPage;
+}
+
+// Go to previous page
+function goToPrevPage() {
+    if (currentPage > 0) {
+        // Previous page in same chapter
+        currentPage--;
+    } else if (currentChapter > 0) {
+        // Last page of previous chapter
+        currentChapter--;
+        currentPage = currentBook.chapters[currentChapter].pages.length - 1;
+    } else {
+        // Already at the beginning
+        return;
+    }
+
+    displayCurrentPage();
+}
+
+// Go to next page
+function goToNextPage() {
+    const chapter = currentBook.chapters[currentChapter];
+
+    if (currentPage < chapter.pages.length - 1) {
+        // Next page in same chapter
+        currentPage++;
+    } else if (currentChapter < currentBook.chapters.length - 1) {
+        // First page of next chapter
+        currentChapter++;
+        currentPage = 0;
+    } else {
+        // Already at the end
+        return;
+    }
+
+    displayCurrentPage();
+}
+
+// Go back to book selection
+function goBackToBooks() {
+    readingScreen.classList.add('hidden');
+    bookSelection.classList.remove('hidden');
+    currentBook = null;
+
+    // Refresh book list to show updated progress
+    renderBookList();
+}
+
+// LocalStorage: Save book progress
+function saveBookProgress() {
+    if (!currentBook) return;
+
+    const progress = {
+        chapter: currentChapter,
+        page: currentPage,
+        timestamp: Date.now()
+    };
+
+    try {
+        localStorage.setItem(`icarlybook_${currentBook.id}`, JSON.stringify(progress));
+    } catch (e) {
+        console.warn('Could not save progress to localStorage:', e);
+    }
+}
+
+// LocalStorage: Get book progress
+function getBookProgress(bookId) {
+    try {
+        const saved = localStorage.getItem(`icarlybook_${bookId}`);
+        if (saved) {
+            return JSON.parse(saved);
+        }
+    } catch (e) {
+        console.warn('Could not load progress from localStorage:', e);
+    }
+    return null;
+}
+
+// Start the app when DOM is ready
+document.addEventListener('DOMContentLoaded', init);

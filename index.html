@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iCarly Books</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Book Selection Screen -->
+    <div id="bookSelection" class="screen">
+        <h1 class="main-title">iCarly Books</h1>
+        <p class="subtitle">Choose a book to read</p>
+        <div class="book-list" id="bookList">
+            <!-- Books will be inserted here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Reading Screen -->
+    <div id="readingScreen" class="screen hidden">
+        <header class="reading-header">
+            <button id="backToBooks" class="back-btn" aria-label="Back to book list">
+                <span class="back-arrow">&larr;</span> Books
+            </button>
+            <h2 id="bookTitle" class="book-title"></h2>
+        </header>
+
+        <main class="reading-area">
+            <div id="chapterTitle" class="chapter-title"></div>
+            <div id="pageContent" class="page-content"></div>
+        </main>
+
+        <footer class="reading-footer">
+            <div class="page-indicator">
+                <span id="pageIndicator">Page 1 of 1</span>
+            </div>
+            <div class="nav-buttons">
+                <button id="prevBtn" class="nav-btn" aria-label="Previous page">
+                    <span class="nav-arrow">&larr;</span> Back
+                </button>
+                <button id="nextBtn" class="nav-btn" aria-label="Next page">
+                    Next <span class="nav-arrow">&rarr;</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script src="books.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
