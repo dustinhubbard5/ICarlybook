@@ -155,7 +155,128 @@ body {
     color: #5c4d7d;
     flex: 1;
     text-align: center;
-    margin-right: 60px; /* Balance the back button */
+}
+
+.chapters-btn {
+    background: #f0f0f0;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: #5c4d7d;
+    transition: background 0.2s;
+}
+
+.chapters-btn:hover,
+.chapters-btn:focus {
+    background: #e0e0e0;
+}
+
+/* Chapter Menu Overlay */
+.chapter-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 100;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.chapter-menu.hidden {
+    display: none;
+}
+
+.chapter-menu-content {
+    background: white;
+    width: 85%;
+    max-width: 350px;
+    height: 100%;
+    overflow-y: auto;
+    box-shadow: -5px 0 20px rgba(0, 0, 0, 0.2);
+    animation: slideIn 0.2s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+.chapter-menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 2px solid #f0f0f0;
+    position: sticky;
+    top: 0;
+    background: white;
+}
+
+.chapter-menu-header h3 {
+    font-size: 1.3rem;
+    color: #5c4d7d;
+}
+
+.close-menu-btn {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    color: #888;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.close-menu-btn:hover {
+    color: #5c4d7d;
+}
+
+.chapter-list {
+    padding: 0.5rem 0;
+}
+
+.chapter-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 1rem 1.25rem;
+    font-size: 1rem;
+    font-family: inherit;
+    color: #333;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.2s;
+}
+
+.chapter-item:hover,
+.chapter-item:focus {
+    background: #f8f5f0;
+}
+
+.chapter-item.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.chapter-item-number {
+    font-weight: 600;
+    margin-right: 0.5rem;
+    opacity: 0.7;
+}
+
+.chapter-item.active .chapter-item-number {
+    opacity: 1;
 }
 
 /* Reading Area */

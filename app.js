@@ -19,6 +19,10 @@ const pageIndicator = document.getElementById('pageIndicator');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 const backToBooks = document.getElementById('backToBooks');
+const chaptersBtn = document.getElementById('chaptersBtn');
+const chapterMenu = document.getElementById('chapterMenu');
+const chapterListEl = document.getElementById('chapterList');
+const closeChapterMenu = document.getElementById('closeChapterMenu');
 
 // Initialize the app
 function init() {
@@ -78,6 +82,13 @@ function setupEventListeners() {
     nextBtn.addEventListener('click', goToNextPage);
     backToBooks.addEventListener('click', goBackToBooks);
 
+    // Chapter menu
+    chaptersBtn.addEventListener('click', openChapterMenu);
+    closeChapterMenu.addEventListener('click', closeChapterMenuHandler);
+    chapterMenu.addEventListener('click', (e) => {
+        if (e.target === chapterMenu) closeChapterMenuHandler();
+    });
+
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
         if (readingScreen.classList.contains('hidden')) return;
@@ -89,9 +100,45 @@ function setupEventListeners() {
             e.preventDefault();
             goToPrevPage();
         } else if (e.key === 'Escape') {
-            goBackToBooks();
+            if (!chapterMenu.classList.contains('hidden')) {
+                closeChapterMenuHandler();
+            } else {
+                goBackToBooks();
+            }
         }
     });
+}
+
+// Open chapter menu
+function openChapterMenu() {
+    renderChapterList();
+    chapterMenu.classList.remove('hidden');
+}
+
+// Close chapter menu
+function closeChapterMenuHandler() {
+    chapterMenu.classList.add('hidden');
+}
+
+// Render chapter list in menu
+function renderChapterList() {
+    chapterListEl.innerHTML = '';
+
+    currentBook.chapters.forEach((chapter, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'chapter-item' + (index === currentChapter ? ' active' : '');
+        btn.innerHTML = `<span class="chapter-item-number">${index + 1}.</span> ${chapter.title}`;
+        btn.addEventListener('click', () => goToChapter(index));
+        chapterListEl.appendChild(btn);
+    });
+}
+
+// Navigate to a specific chapter
+function goToChapter(chapterIndex) {
+    currentChapter = chapterIndex;
+    currentPage = 0;
+    displayCurrentPage();
+    closeChapterMenuHandler();
 }
 
 // Open a book

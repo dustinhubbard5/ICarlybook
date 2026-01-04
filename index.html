@@ -23,7 +23,23 @@
                 <span class="back-arrow">&larr;</span> Books
             </button>
             <h2 id="bookTitle" class="book-title"></h2>
+            <button id="chaptersBtn" class="chapters-btn" aria-label="Open chapter list">
+                Chapters
+            </button>
         </header>
+
+        <!-- Chapter Menu Overlay -->
+        <div id="chapterMenu" class="chapter-menu hidden">
+            <div class="chapter-menu-content">
+                <div class="chapter-menu-header">
+                    <h3>Chapters</h3>
+                    <button id="closeChapterMenu" class="close-menu-btn" aria-label="Close chapter list">&times;</button>
+                </div>
+                <div id="chapterList" class="chapter-list">
+                    <!-- Chapters will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
 
         <main class="reading-area">
             <div id="chapterTitle" class="chapter-title"></div>
