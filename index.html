@@ -9,10 +9,36 @@
 <body>
     <!-- Book Selection Screen -->
     <div id="bookSelection" class="screen">
+        <button id="settingsBtn" class="settings-btn" aria-label="Settings">&#9881;</button>
         <h1 class="main-title">iCarly Books</h1>
         <p class="subtitle">Choose a book to read</p>
         <div class="book-list" id="bookList">
             <!-- Books will be inserted here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Voice Settings</h3>
+                <button id="closeSettings" class="close-menu-btn" aria-label="Close settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="settings-info">For natural-sounding voices, add your free ElevenLabs API key.</p>
+                <p class="settings-link"><a href="https://elevenlabs.io" target="_blank">Get a free API key at elevenlabs.io</a></p>
+                <label for="apiKeyInput" class="input-label">API Key</label>
+                <input type="password" id="apiKeyInput" class="text-input" placeholder="Paste your API key here">
+                <label for="voiceSelect" class="input-label">Voice</label>
+                <select id="voiceSelect" class="select-input">
+                    <option value="EXAVITQu4vr4xnSDxMaL">Bella (Young & Friendly)</option>
+                    <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Warm & Calm)</option>
+                    <option value="AZnzlk1XvdvUeBnXmlld">Domi (Energetic)</option>
+                    <option value="MF3mGyEYCl7XYWbV9V6O">Elli (Gentle)</option>
+                </select>
+                <button id="saveSettings" class="save-btn">Save Settings</button>
+                <p id="settingsStatus" class="settings-status"></p>
+            </div>
         </div>
     </div>
 

@@ -27,15 +27,28 @@ const readAloudBtn = document.getElementById('readAloudBtn');
 const playbackControls = document.getElementById('playbackControls');
 const pauseResumeBtn = document.getElementById('pauseResumeBtn');
 const stopReadingBtn = document.getElementById('stopReadingBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsModal = document.getElementById('settingsModal');
+const closeSettings = document.getElementById('closeSettings');
+const apiKeyInput = document.getElementById('apiKeyInput');
+const voiceSelect = document.getElementById('voiceSelect');
+const saveSettingsBtn = document.getElementById('saveSettings');
+const settingsStatus = document.getElementById('settingsStatus');
 
 // Speech synthesis state
 let speechSynthesis = window.speechSynthesis;
 let currentUtterance = null;
+let currentAudio = null;
 let isSpeaking = false;
 let isPaused = false;
 
+// ElevenLabs settings
+let elevenLabsApiKey = '';
+let selectedVoiceId = 'EXAVITQu4vr4xnSDxMaL'; // Bella default
+
 // Initialize the app
 function init() {
+    loadSettings();
     renderBookList();
     setupEventListeners();
 }
@@ -104,6 +117,14 @@ function setupEventListeners() {
     pauseResumeBtn.addEventListener('click', togglePauseResume);
     stopReadingBtn.addEventListener('click', stopReading);
 
+    // Settings
+    settingsBtn.addEventListener('click', openSettings);
+    closeSettings.addEventListener('click', closeSettingsModal);
+    saveSettingsBtn.addEventListener('click', saveSettings);
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettingsModal();
+    });
+
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
         if (readingScreen.classList.contains('hidden')) return;
@@ -157,6 +178,45 @@ function goToChapter(chapterIndex) {
     closeChapterMenuHandler();
 }
 
+// Settings Functions
+function openSettings() {
+    apiKeyInput.value = elevenLabsApiKey;
+    voiceSelect.value = selectedVoiceId;
+    settingsStatus.textContent = '';
+    settingsModal.classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+    settingsModal.classList.add('hidden');
+}
+
+function saveSettings() {
+    elevenLabsApiKey = apiKeyInput.value.trim();
+    selectedVoiceId = voiceSelect.value;
+
+    try {
+        localStorage.setItem('icarlybook_apikey', elevenLabsApiKey);
+        localStorage.setItem('icarlybook_voice', selectedVoiceId);
+        settingsStatus.textContent = 'Settings saved!';
+        setTimeout(() => {
+            closeSettingsModal();
+        }, 1000);
+    } catch (e) {
+        settingsStatus.textContent = 'Could not save settings.';
+    }
+}
+
+function loadSettings() {
+    try {
+        const savedKey = localStorage.getItem('icarlybook_apikey');
+        const savedVoice = localStorage.getItem('icarlybook_voice');
+        if (savedKey) elevenLabsApiKey = savedKey;
+        if (savedVoice) selectedVoiceId = savedVoice;
+    } catch (e) {
+        console.warn('Could not load settings:', e);
+    }
+}
+
 // Text-to-Speech Functions
 function toggleReadAloud() {
     if (isSpeaking) {
@@ -166,20 +226,87 @@ function toggleReadAloud() {
     }
 }
 
-function startReading() {
-    if (!speechSynthesis) {
-        alert('Sorry, your browser does not support text-to-speech.');
-        return;
-    }
-
+async function startReading() {
     // Get the current page text
     const chapter = currentBook.chapters[currentChapter];
     const content = chapter.pages[currentPage];
     const textToRead = chapter.title + '. ' + content;
 
+    // Use ElevenLabs if API key is available
+    if (elevenLabsApiKey) {
+        await startElevenLabsReading(textToRead);
+    } else {
+        startBrowserReading(textToRead);
+    }
+}
+
+async function startElevenLabsReading(text) {
+    isSpeaking = true;
+    isPaused = false;
+    updateAudioUI();
+
+    try {
+        const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}`, {
+            method: 'POST',
+            headers: {
+                'Accept': 'audio/mpeg',
+                'Content-Type': 'application/json',
+                'xi-api-key': elevenLabsApiKey
+            },
+            body: JSON.stringify({
+                text: text,
+                model_id: 'eleven_monolingual_v1',
+                voice_settings: {
+                    stability: 0.5,
+                    similarity_boost: 0.75
+                }
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('API request failed');
+        }
+
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        currentAudio = new Audio(audioUrl);
+
+        currentAudio.onended = () => {
+            isSpeaking = false;
+            isPaused = false;
+            currentAudio = null;
+            updateAudioUI();
+        };
+
+        currentAudio.onerror = () => {
+            isSpeaking = false;
+            isPaused = false;
+            currentAudio = null;
+            updateAudioUI();
+            alert('Error playing audio. Please check your API key.');
+        };
+
+        currentAudio.play();
+
+    } catch (error) {
+        console.error('ElevenLabs error:', error);
+        isSpeaking = false;
+        isPaused = false;
+        updateAudioUI();
+        alert('Could not use ElevenLabs. Check your API key or try again.');
+    }
+}
+
+function startBrowserReading(text) {
+    if (!speechSynthesis) {
+        alert('Sorry, your browser does not support text-to-speech. Add an ElevenLabs API key in settings for better voices.');
+        return;
+    }
+
     // Create utterance
-    currentUtterance = new SpeechSynthesisUtterance(textToRead);
-    currentUtterance.rate = 0.9; // Slightly slower for kids
+    currentUtterance = new SpeechSynthesisUtterance(text);
+    currentUtterance.rate = 0.9;
     currentUtterance.pitch = 1.0;
 
     // Try to find a good voice
@@ -215,17 +342,36 @@ function startReading() {
 }
 
 function togglePauseResume() {
-    if (isPaused) {
-        speechSynthesis.resume();
-        isPaused = false;
+    if (currentAudio) {
+        // ElevenLabs audio
+        if (isPaused) {
+            currentAudio.play();
+            isPaused = false;
+        } else {
+            currentAudio.pause();
+            isPaused = true;
+        }
     } else {
-        speechSynthesis.pause();
-        isPaused = true;
+        // Browser TTS
+        if (isPaused) {
+            speechSynthesis.resume();
+            isPaused = false;
+        } else {
+            speechSynthesis.pause();
+            isPaused = true;
+        }
     }
     updateAudioUI();
 }
 
 function stopReading() {
+    // Stop ElevenLabs audio
+    if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+    }
+    // Stop browser TTS
     if (speechSynthesis) {
         speechSynthesis.cancel();
     }
