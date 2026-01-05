@@ -704,3 +704,538 @@ html {
     background: #667eea;
     color: white;
 }
+
+/* ========== NEW FEATURES STYLES ========== */
+
+/* Top Buttons Container */
+.top-buttons {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.icon-btn {
+    background: #f0f0f0;
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 1.3rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.icon-btn:hover,
+.icon-btn:focus {
+    background: #e0e0e0;
+    transform: scale(1.05);
+}
+
+.settings-btn {
+    position: static;
+}
+
+/* Header Buttons */
+.header-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.header-icon-btn {
+    background: #f0f0f0;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.header-icon-btn:hover,
+.header-icon-btn:focus {
+    background: #e0e0e0;
+}
+
+.header-icon-btn.bookmarked {
+    background: #fff3cd;
+    color: #856404;
+}
+
+/* Progress Bar */
+.progress-container {
+    height: 4px;
+    background: #e0e0e0;
+    width: 100%;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+/* Settings Sections */
+.settings-section {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.settings-section:last-of-type {
+    border-bottom: none;
+}
+
+.settings-section-title {
+    font-size: 1.1rem;
+    color: #5c4d7d;
+    margin-bottom: 1rem;
+}
+
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.setting-row .input-label {
+    margin-bottom: 0;
+}
+
+/* Toggle Button */
+.toggle-btn {
+    background: #e0e0e0;
+    border: none;
+    width: 50px;
+    height: 30px;
+    border-radius: 15px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.3s;
+}
+
+.toggle-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.toggle-icon {
+    font-size: 1.2rem;
+}
+
+/* Sliders */
+.slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.slider-label {
+    font-size: 1rem;
+    color: #666;
+    min-width: 20px;
+    text-align: center;
+}
+
+.slider-label-large {
+    font-size: 1.4rem;
+}
+
+.slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #e0e0e0;
+    outline: none;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* Achievements */
+.achievements-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.achievement {
+    background: #f8f5f0;
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+    transition: transform 0.2s;
+}
+
+.achievement.unlocked {
+    background: linear-gradient(135deg, #fff9c4 0%, #ffecb3 100%);
+}
+
+.achievement.locked {
+    opacity: 0.5;
+    filter: grayscale(1);
+}
+
+.achievement-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.achievement-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0.25rem;
+}
+
+.achievement-desc {
+    font-size: 0.75rem;
+    color: #666;
+}
+
+/* Bookmarks List */
+.bookmarks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bookmark-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8f5f0;
+    padding: 1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.bookmark-item:hover {
+    background: #f0ebe3;
+}
+
+.bookmark-info {
+    flex: 1;
+}
+
+.bookmark-title {
+    font-weight: 600;
+    color: #333;
+    font-size: 0.95rem;
+}
+
+.bookmark-page {
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.bookmark-delete {
+    background: none;
+    border: none;
+    color: #c62828;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.5rem;
+}
+
+.bookmarks-empty {
+    text-align: center;
+    color: #888;
+    padding: 2rem;
+}
+
+/* Word Definition Popup */
+.definition-popup {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 300;
+    max-width: 90%;
+    width: 350px;
+}
+
+.definition-popup.hidden {
+    display: none;
+}
+
+.definition-content {
+    background: white;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+    animation: popIn 0.2s ease-out;
+}
+
+@keyframes popIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.definition-word {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #5c4d7d;
+    margin-bottom: 0.5rem;
+}
+
+.definition-text {
+    font-size: 0.95rem;
+    color: #333;
+    line-height: 1.5;
+}
+
+/* Text Highlighting */
+.word {
+    cursor: pointer;
+    transition: background 0.1s;
+    border-radius: 3px;
+    padding: 0 2px;
+    margin: 0 -2px;
+}
+
+.word:hover {
+    background: rgba(102, 126, 234, 0.1);
+}
+
+.word.highlighted {
+    background: rgba(102, 126, 234, 0.3);
+}
+
+/* Sleep Timer Indicator */
+.sleep-timer-indicator {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(92, 77, 125, 0.9);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    z-index: 50;
+}
+
+/* ========== NIGHT MODE ========== */
+body.night-mode {
+    background-color: #1a1a2e;
+    color: #e0e0e0;
+}
+
+body.night-mode .main-title {
+    color: #a29bfe;
+}
+
+body.night-mode .subtitle {
+    color: #888;
+}
+
+body.night-mode .book-card {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+body.night-mode .reading-header,
+body.night-mode .reading-footer {
+    background: #16213e;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+body.night-mode .book-title,
+body.night-mode .chapter-title {
+    color: #a29bfe;
+}
+
+body.night-mode .back-btn,
+body.night-mode .chapters-btn,
+body.night-mode .header-icon-btn,
+body.night-mode .icon-btn,
+body.night-mode .settings-btn {
+    background: #2d3a5a;
+    color: #e0e0e0;
+}
+
+body.night-mode .back-btn:hover,
+body.night-mode .chapters-btn:hover,
+body.night-mode .header-icon-btn:hover,
+body.night-mode .icon-btn:hover,
+body.night-mode .settings-btn:hover {
+    background: #3d4a6a;
+}
+
+body.night-mode .reading-area {
+    background: #16213e;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.2);
+}
+
+body.night-mode .page-content {
+    color: #d0d0d0;
+}
+
+body.night-mode .chapter-title {
+    border-bottom-color: #2d3a5a;
+}
+
+body.night-mode .page-indicator {
+    color: #888;
+}
+
+body.night-mode .progress-container {
+    background: #2d3a5a;
+}
+
+body.night-mode .modal-content {
+    background: #16213e;
+}
+
+body.night-mode .modal-header {
+    border-bottom-color: #2d3a5a;
+}
+
+body.night-mode .modal-header h3,
+body.night-mode .settings-section-title {
+    color: #a29bfe;
+}
+
+body.night-mode .input-label {
+    color: #d0d0d0;
+}
+
+body.night-mode .text-input,
+body.night-mode .select-input {
+    background: #2d3a5a;
+    border-color: #3d4a6a;
+    color: #e0e0e0;
+}
+
+body.night-mode .settings-section {
+    border-bottom-color: #2d3a5a;
+}
+
+body.night-mode .slider {
+    background: #2d3a5a;
+}
+
+body.night-mode .toggle-btn {
+    background: #2d3a5a;
+}
+
+body.night-mode .chapter-menu-content {
+    background: #16213e;
+}
+
+body.night-mode .chapter-menu-header {
+    background: #16213e;
+    border-bottom-color: #2d3a5a;
+}
+
+body.night-mode .chapter-menu-header h3 {
+    color: #a29bfe;
+}
+
+body.night-mode .chapter-item {
+    color: #d0d0d0;
+    border-bottom-color: #2d3a5a;
+}
+
+body.night-mode .chapter-item:hover {
+    background: #2d3a5a;
+}
+
+body.night-mode .playback-btn {
+    background: #2d3a5a;
+    color: #e0e0e0;
+}
+
+body.night-mode .playback-btn:hover {
+    background: #3d4a6a;
+}
+
+body.night-mode .playback-btn.stop-btn {
+    background: #4a2c2c;
+    color: #ff8a80;
+}
+
+body.night-mode .achievement {
+    background: #2d3a5a;
+}
+
+body.night-mode .achievement.unlocked {
+    background: linear-gradient(135deg, #3d4a3a 0%, #4a5a3a 100%);
+}
+
+body.night-mode .achievement-name {
+    color: #e0e0e0;
+}
+
+body.night-mode .bookmark-item {
+    background: #2d3a5a;
+}
+
+body.night-mode .bookmark-item:hover {
+    background: #3d4a6a;
+}
+
+body.night-mode .bookmark-title {
+    color: #e0e0e0;
+}
+
+body.night-mode .definition-content {
+    background: #16213e;
+}
+
+body.night-mode .definition-word {
+    color: #a29bfe;
+}
+
+body.night-mode .definition-text {
+    color: #d0d0d0;
+}
+
+body.night-mode .word:hover {
+    background: rgba(162, 155, 254, 0.2);
+}
+
+body.night-mode .word.highlighted {
+    background: rgba(162, 155, 254, 0.4);
+}
+
+body.night-mode ::selection {
+    background: #a29bfe;
+    color: #1a1a2e;
+}

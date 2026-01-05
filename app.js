@@ -35,6 +35,55 @@ const voiceSelect = document.getElementById('voiceSelect');
 const saveSettingsBtn = document.getElementById('saveSettings');
 const settingsStatus = document.getElementById('settingsStatus');
 
+// New DOM Elements
+const nightModeToggle = document.getElementById('nightModeToggle');
+const fontSizeSlider = document.getElementById('fontSizeSlider');
+const speedSlider = document.getElementById('speedSlider');
+const sleepTimerSelect = document.getElementById('sleepTimer');
+const achievementsBtn = document.getElementById('achievementsBtn');
+const achievementsModal = document.getElementById('achievementsModal');
+const closeAchievements = document.getElementById('closeAchievements');
+const achievementsList = document.getElementById('achievementsList');
+const bookmarksBtn = document.getElementById('bookmarksBtn');
+const bookmarksModal = document.getElementById('bookmarksModal');
+const closeBookmarks = document.getElementById('closeBookmarks');
+const bookmarksList = document.getElementById('bookmarksList');
+const bookmarkPageBtn = document.getElementById('bookmarkPageBtn');
+const progressBar = document.getElementById('progressBar');
+const definitionPopup = document.getElementById('definitionPopup');
+const definitionWord = document.getElementById('definitionWord');
+const definitionText = document.getElementById('definitionText');
+
+// New Settings State
+let isNightMode = false;
+let fontSize = 18;
+let readingSpeed = 0.9;
+let sleepTimerMinutes = 0;
+let sleepTimerTimeout = null;
+let bookmarks = [];
+
+// Achievements definitions
+const ACHIEVEMENTS = [
+    { id: 'first_page', name: 'First Steps', desc: 'Read your first page', icon: '📖', check: (stats) => stats.pagesRead >= 1 },
+    { id: 'chapter_done', name: 'Chapter Champion', desc: 'Finish a chapter', icon: '🏅', check: (stats) => stats.chaptersCompleted >= 1 },
+    { id: 'book_done', name: 'Bookworm', desc: 'Finish a book', icon: '📚', check: (stats) => stats.booksCompleted >= 1 },
+    { id: 'night_owl', name: 'Night Owl', desc: 'Use night mode', icon: '🦉', check: (stats) => stats.usedNightMode },
+    { id: 'listener', name: 'Good Listener', desc: 'Use Read to Me', icon: '🎧', check: (stats) => stats.usedReadAloud },
+    { id: 'bookmark_pro', name: 'Bookmark Pro', desc: 'Save 3 bookmarks', icon: '🔖', check: (stats) => stats.bookmarksCreated >= 3 },
+    { id: 'speed_reader', name: 'Speed Reader', desc: 'Read 20 pages', icon: '⚡', check: (stats) => stats.pagesRead >= 20 },
+    { id: 'dedicated', name: 'Dedicated Reader', desc: 'Read 50 pages', icon: '🌟', check: (stats) => stats.pagesRead >= 50 },
+];
+
+let userStats = {
+    pagesRead: 0,
+    chaptersCompleted: 0,
+    booksCompleted: 0,
+    usedNightMode: false,
+    usedReadAloud: false,
+    bookmarksCreated: 0,
+    unlockedAchievements: []
+};
+
 // Speech synthesis state
 let speechSynthesis = window.speechSynthesis;
 let currentUtterance = null;
@@ -52,6 +101,9 @@ let selectedVoiceId = 'EXAVITQu4vr4xnSDxMaL'; // Bella default
 // Initialize the app
 function init() {
     loadSettings();
+    loadUserStats();
+    loadBookmarks();
+    applySettings();
     renderBookList();
     setupEventListeners();
 }
@@ -128,6 +180,31 @@ function setupEventListeners() {
         if (e.target === settingsModal) closeSettingsModal();
     });
 
+    // Night mode toggle
+    nightModeToggle.addEventListener('click', toggleNightMode);
+
+    // Achievements
+    achievementsBtn.addEventListener('click', openAchievements);
+    closeAchievements.addEventListener('click', () => achievementsModal.classList.add('hidden'));
+    achievementsModal.addEventListener('click', (e) => {
+        if (e.target === achievementsModal) achievementsModal.classList.add('hidden');
+    });
+
+    // Bookmarks
+    bookmarksBtn.addEventListener('click', openBookmarks);
+    closeBookmarks.addEventListener('click', () => bookmarksModal.classList.add('hidden'));
+    bookmarksModal.addEventListener('click', (e) => {
+        if (e.target === bookmarksModal) bookmarksModal.classList.add('hidden');
+    });
+    bookmarkPageBtn.addEventListener('click', toggleBookmark);
+
+    // Definition popup - close on click outside
+    document.addEventListener('click', (e) => {
+        if (!definitionPopup.contains(e.target) && !e.target.classList.contains('word')) {
+            definitionPopup.classList.add('hidden');
+        }
+    });
+
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
         if (readingScreen.classList.contains('hidden')) return;
@@ -186,6 +263,9 @@ function goToChapter(chapterIndex) {
 function openSettings() {
     apiKeyInput.value = elevenLabsApiKey;
     voiceSelect.value = selectedVoiceId;
+    fontSizeSlider.value = fontSize;
+    speedSlider.value = readingSpeed;
+    sleepTimerSelect.value = sleepTimerMinutes;
     settingsStatus.textContent = '';
     settingsModal.classList.remove('hidden');
 }
@@ -197,11 +277,23 @@ function closeSettingsModal() {
 function saveSettings() {
     elevenLabsApiKey = apiKeyInput.value.trim();
     selectedVoiceId = voiceSelect.value;
+    fontSize = parseInt(fontSizeSlider.value);
+    readingSpeed = parseFloat(speedSlider.value);
+    sleepTimerMinutes = parseInt(sleepTimerSelect.value);
 
     try {
         localStorage.setItem('icarlybook_apikey', elevenLabsApiKey);
         localStorage.setItem('icarlybook_voice', selectedVoiceId);
+        localStorage.setItem('icarlybook_nightmode', isNightMode);
+        localStorage.setItem('icarlybook_fontsize', fontSize);
+        localStorage.setItem('icarlybook_speed', readingSpeed);
+        localStorage.setItem('icarlybook_sleeptimer', sleepTimerMinutes);
         settingsStatus.textContent = 'Settings saved!';
+
+        // Apply settings immediately
+        applyFontSize();
+        if (sleepTimerMinutes > 0) startSleepTimer();
+
         setTimeout(() => {
             closeSettingsModal();
         }, 1000);
@@ -214,8 +306,17 @@ function loadSettings() {
     try {
         const savedKey = localStorage.getItem('icarlybook_apikey');
         const savedVoice = localStorage.getItem('icarlybook_voice');
+        const savedNightMode = localStorage.getItem('icarlybook_nightmode');
+        const savedFontSize = localStorage.getItem('icarlybook_fontsize');
+        const savedSpeed = localStorage.getItem('icarlybook_speed');
+        const savedSleepTimer = localStorage.getItem('icarlybook_sleeptimer');
+
         if (savedKey) elevenLabsApiKey = savedKey;
         if (savedVoice) selectedVoiceId = savedVoice;
+        if (savedNightMode) isNightMode = savedNightMode === 'true';
+        if (savedFontSize) fontSize = parseInt(savedFontSize);
+        if (savedSpeed) readingSpeed = parseFloat(savedSpeed);
+        if (savedSleepTimer) sleepTimerMinutes = parseInt(savedSleepTimer);
     } catch (e) {
         console.warn('Could not load settings:', e);
     }
@@ -235,6 +336,11 @@ function toggleReadAloud() {
 }
 
 async function startReading() {
+    // Track read aloud for achievements
+    userStats.usedReadAloud = true;
+    saveUserStats();
+    checkAchievements();
+
     // Gather text for up to 5 pages
     let textToRead = '';
     let pagesCollected = 0;
@@ -351,7 +457,7 @@ function startBrowserReading(text) {
 
     // Create utterance
     currentUtterance = new SpeechSynthesisUtterance(text);
-    currentUtterance.rate = 0.9;
+    currentUtterance.rate = readingSpeed;
     currentUtterance.pitch = 1.0;
 
     // Try to find a good voice
@@ -523,11 +629,22 @@ function displayCurrentPage() {
     // Update chapter title
     chapterTitle.textContent = chapter.title;
 
-    // Update page content with proper paragraph formatting
+    // Update page content with proper paragraph formatting and word wrapping for definitions
     const paragraphs = content.split('\n\n');
     pageContent.innerHTML = paragraphs
-        .map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+        .map(p => `<p>${wrapWordsForDefinition(escapeHtml(p).replace(/\n/g, '<br>'))}</p>`)
         .join('');
+
+    // Add click handlers for word definitions
+    pageContent.querySelectorAll('.word').forEach(wordEl => {
+        wordEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showDefinition(wordEl.dataset.word);
+        });
+    });
+
+    // Apply font size
+    pageContent.style.fontSize = fontSize + 'px';
 
     // Update page indicator
     const totalPages = getTotalPages(currentBook);
@@ -537,8 +654,27 @@ function displayCurrentPage() {
     // Update navigation buttons
     updateNavigationButtons();
 
+    // Update progress bar
+    updateProgressBar();
+
+    // Update bookmark button
+    updateBookmarkButton();
+
     // Save progress
     saveBookProgress();
+
+    // Track page read for achievements
+    trackPageRead();
+
+    // Check for chapter/book completion
+    const lastChapter = currentBook.chapters.length - 1;
+    const lastPage = currentBook.chapters[lastChapter].pages.length - 1;
+    if (currentPage === chapter.pages.length - 1) {
+        trackChapterComplete();
+    }
+    if (currentChapter === lastChapter && currentPage === lastPage) {
+        trackBookComplete();
+    }
 
     // Scroll to top of reading area
     document.querySelector('.reading-area').scrollTop = 0;
@@ -644,6 +780,298 @@ function getBookProgress(bookId) {
         console.warn('Could not load progress from localStorage:', e);
     }
     return null;
+}
+
+// ========== NEW FEATURES ==========
+
+// Night Mode
+function toggleNightMode() {
+    isNightMode = !isNightMode;
+    applyNightMode();
+    if (isNightMode) {
+        userStats.usedNightMode = true;
+        saveUserStats();
+        checkAchievements();
+    }
+}
+
+function applyNightMode() {
+    if (isNightMode) {
+        document.body.classList.add('night-mode');
+        nightModeToggle.classList.add('active');
+    } else {
+        document.body.classList.remove('night-mode');
+        nightModeToggle.classList.remove('active');
+    }
+}
+
+// Apply all settings
+function applySettings() {
+    applyNightMode();
+    applyFontSize();
+}
+
+function applyFontSize() {
+    document.documentElement.style.setProperty('--reading-font-size', fontSize + 'px');
+    if (pageContent) {
+        pageContent.style.fontSize = fontSize + 'px';
+    }
+}
+
+// Progress Bar
+function updateProgressBar() {
+    if (!currentBook) return;
+    const totalPages = getTotalPages(currentBook);
+    const currentPageNum = getPageNumber(currentBook, currentChapter, currentPage);
+    const percentage = (currentPageNum / totalPages) * 100;
+    progressBar.style.width = percentage + '%';
+}
+
+// Bookmarks
+function loadBookmarks() {
+    try {
+        const saved = localStorage.getItem('icarlybook_bookmarks');
+        if (saved) bookmarks = JSON.parse(saved);
+    } catch (e) {
+        console.warn('Could not load bookmarks:', e);
+    }
+}
+
+function saveBookmarks() {
+    try {
+        localStorage.setItem('icarlybook_bookmarks', JSON.stringify(bookmarks));
+    } catch (e) {
+        console.warn('Could not save bookmarks:', e);
+    }
+}
+
+function toggleBookmark() {
+    if (!currentBook) return;
+
+    const bookmarkKey = `${currentBook.id}-${currentChapter}-${currentPage}`;
+    const existingIndex = bookmarks.findIndex(b => b.key === bookmarkKey);
+
+    if (existingIndex >= 0) {
+        bookmarks.splice(existingIndex, 1);
+        bookmarkPageBtn.classList.remove('bookmarked');
+    } else {
+        bookmarks.push({
+            key: bookmarkKey,
+            bookId: currentBook.id,
+            bookTitle: currentBook.title,
+            chapter: currentChapter,
+            page: currentPage,
+            chapterTitle: currentBook.chapters[currentChapter].title,
+            timestamp: Date.now()
+        });
+        bookmarkPageBtn.classList.add('bookmarked');
+        userStats.bookmarksCreated++;
+        saveUserStats();
+        checkAchievements();
+    }
+    saveBookmarks();
+}
+
+function updateBookmarkButton() {
+    if (!currentBook) return;
+    const bookmarkKey = `${currentBook.id}-${currentChapter}-${currentPage}`;
+    const isBookmarked = bookmarks.some(b => b.key === bookmarkKey);
+    if (isBookmarked) {
+        bookmarkPageBtn.classList.add('bookmarked');
+    } else {
+        bookmarkPageBtn.classList.remove('bookmarked');
+    }
+}
+
+function openBookmarks() {
+    renderBookmarksList();
+    bookmarksModal.classList.remove('hidden');
+}
+
+function renderBookmarksList() {
+    if (bookmarks.length === 0) {
+        bookmarksList.innerHTML = '<p class="bookmarks-empty">No bookmarks yet. Tap the bookmark icon while reading to save your place!</p>';
+        return;
+    }
+
+    bookmarksList.innerHTML = bookmarks.map((b, index) => `
+        <div class="bookmark-item" data-index="${index}">
+            <div class="bookmark-info">
+                <div class="bookmark-title">${b.bookTitle}</div>
+                <div class="bookmark-page">${b.chapterTitle} - Page ${b.page + 1}</div>
+            </div>
+            <button class="bookmark-delete" data-index="${index}">&times;</button>
+        </div>
+    `).join('');
+
+    // Add click handlers
+    bookmarksList.querySelectorAll('.bookmark-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            if (e.target.classList.contains('bookmark-delete')) {
+                const index = parseInt(e.target.dataset.index);
+                bookmarks.splice(index, 1);
+                saveBookmarks();
+                renderBookmarksList();
+            } else {
+                const index = parseInt(item.dataset.index);
+                goToBookmark(bookmarks[index]);
+            }
+        });
+    });
+}
+
+function goToBookmark(bookmark) {
+    const bookIndex = books.findIndex(b => b.id === bookmark.bookId);
+    if (bookIndex >= 0) {
+        bookmarksModal.classList.add('hidden');
+        openBook(bookIndex);
+        currentChapter = bookmark.chapter;
+        currentPage = bookmark.page;
+        displayCurrentPage();
+    }
+}
+
+// Achievements
+function loadUserStats() {
+    try {
+        const saved = localStorage.getItem('icarlybook_stats');
+        if (saved) userStats = { ...userStats, ...JSON.parse(saved) };
+    } catch (e) {
+        console.warn('Could not load stats:', e);
+    }
+}
+
+function saveUserStats() {
+    try {
+        localStorage.setItem('icarlybook_stats', JSON.stringify(userStats));
+    } catch (e) {
+        console.warn('Could not save stats:', e);
+    }
+}
+
+function checkAchievements() {
+    let newUnlock = false;
+    ACHIEVEMENTS.forEach(achievement => {
+        if (!userStats.unlockedAchievements.includes(achievement.id)) {
+            if (achievement.check(userStats)) {
+                userStats.unlockedAchievements.push(achievement.id);
+                newUnlock = true;
+                showAchievementNotification(achievement);
+            }
+        }
+    });
+    if (newUnlock) saveUserStats();
+}
+
+function showAchievementNotification(achievement) {
+    const notification = document.createElement('div');
+    notification.className = 'achievement-notification';
+    notification.innerHTML = `
+        <span class="achievement-icon">${achievement.icon}</span>
+        <span>Achievement Unlocked: ${achievement.name}!</span>
+    `;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        z-index: 500;
+        animation: popIn 0.3s ease-out;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    `;
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 3000);
+}
+
+function openAchievements() {
+    renderAchievementsList();
+    achievementsModal.classList.remove('hidden');
+}
+
+function renderAchievementsList() {
+    achievementsList.innerHTML = ACHIEVEMENTS.map(a => {
+        const unlocked = userStats.unlockedAchievements.includes(a.id);
+        return `
+            <div class="achievement ${unlocked ? 'unlocked' : 'locked'}">
+                <div class="achievement-icon">${a.icon}</div>
+                <div class="achievement-name">${a.name}</div>
+                <div class="achievement-desc">${a.desc}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Sleep Timer
+function startSleepTimer() {
+    if (sleepTimerTimeout) clearTimeout(sleepTimerTimeout);
+    if (sleepTimerMinutes > 0) {
+        sleepTimerTimeout = setTimeout(() => {
+            stopReading();
+            alert('Sleep timer ended. Goodnight!');
+        }, sleepTimerMinutes * 60 * 1000);
+    }
+}
+
+// Word Definitions
+function wrapWordsForDefinition(text) {
+    const words = text.split(/(\s+)/);
+    return words.map(word => {
+        if (word.trim() && /[a-zA-Z]/.test(word)) {
+            const cleanWord = word.replace(/[^a-zA-Z]/g, '');
+            return `<span class="word" data-word="${cleanWord}">${word}</span>`;
+        }
+        return word;
+    }).join('');
+}
+
+async function showDefinition(word) {
+    definitionWord.textContent = word;
+    definitionText.textContent = 'Loading...';
+    definitionPopup.classList.remove('hidden');
+
+    try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+        if (response.ok) {
+            const data = await response.json();
+            const meaning = data[0]?.meanings[0];
+            if (meaning) {
+                const def = meaning.definitions[0]?.definition || 'No definition found';
+                definitionText.textContent = `(${meaning.partOfSpeech}) ${def}`;
+            } else {
+                definitionText.textContent = 'No definition found';
+            }
+        } else {
+            definitionText.textContent = 'No definition found';
+        }
+    } catch (e) {
+        definitionText.textContent = 'Could not load definition';
+    }
+}
+
+// Track reading progress for achievements
+function trackPageRead() {
+    userStats.pagesRead++;
+    saveUserStats();
+    checkAchievements();
+}
+
+function trackChapterComplete() {
+    userStats.chaptersCompleted++;
+    saveUserStats();
+    checkAchievements();
+}
+
+function trackBookComplete() {
+    userStats.booksCompleted++;
+    saveUserStats();
+    checkAchievements();
 }
 
 // Start the app when DOM is ready
